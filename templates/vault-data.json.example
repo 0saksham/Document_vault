@@ -3,6 +3,11 @@
   "vehicleNumber": "XX00XX0000",
   "bloodGroup": "",
   "accountNumber": "000000000000",
+  "aadharNumber": "000000000000",
+  "voterIdNumber": "XXX0000000",
+  "panNumber": "XXXXX0000X",
+  "universityRollNumber": "0000000",
+  "universityStudentId": "00000000",
   "metadata": {
     "doc-insurance": {
       "expiry": "YYYY-MM-DD",

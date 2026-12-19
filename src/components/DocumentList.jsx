@@ -15,14 +15,14 @@ import {
   PlusCircleIcon,
 } from './Icons'
 import { DOMAIN_CONFIG } from './DomainGrid'
-import { getExpiryStatus, isFavorite, toggleFavorite, getPassword } from '../lib/vault'
+import { getExpiryStatus, isFavorite, toggleFavorite, getPassword, getLinkedTextDocs, getLinkedFileDoc, formatMaskedValue } from '../lib/vault'
 import { fetchAndDecryptRaw } from '../lib/crypto'
 import { buildZip } from '../lib/zip'
 import { createRipple, useMagnetic, scheduleClipboardClear } from '../lib/interactive'
 import { playPopSound, triggerHaptic } from '../lib/feedback'
 
-// Text Value Card (Vehicle Number, Blood Group, Account Number)
-function TextValueCard({ doc, domainCfg, addToast }) {
+// Text Value Card (Vehicle Number, Aadhar, Voter ID, PAN, Roll No., Student ID, Blood Group, Account Number)
+function TextValueCard({ doc, domainCfg, linkedDoc, onOpenLinkedDoc, addToast }) {
   const [revealed, setRevealed] = useState(!doc.masked)
   const [copied, setCopied] = useState(false)
   const [fav, setFav] = useState(isFavorite(doc.id))
@@ -30,7 +30,7 @@ function TextValueCard({ doc, domainCfg, addToast }) {
   const timerRef = useRef(null)
 
   const value = doc.textValue || ''
-  const displayValue = doc.masked && !revealed ? '•••• •••• •••• ' + value.slice(-4) : value
+  const displayValue = doc.masked && !revealed ? formatMaskedValue(value) : value
 
   // 10-second auto-mask countdown when revealed
   useEffect(() => {
@@ -168,6 +168,21 @@ function TextValueCard({ doc, domainCfg, addToast }) {
               <span>{copied ? 'Copied!' : 'Copy'}</span>
             </button>
 
+            {linkedDoc && onOpenLinkedDoc && (
+              <button
+                className="action-pill-btn open-doc-btn"
+                onClick={(e) => {
+                  createRipple(e)
+                  onOpenLinkedDoc(linkedDoc)
+                }}
+                aria-label={`Open ${linkedDoc.title}`}
+                title={`Open ${linkedDoc.title}`}
+              >
+                <EyeIcon size={14} />
+                <span>Open Doc</span>
+              </button>
+            )}
+
             <button
               className={`fav-btn-icon ${fav ? 'active star-popping' : ''}`}
               onClick={handleFav}
@@ -183,8 +198,89 @@ function TextValueCard({ doc, domainCfg, addToast }) {
   )
 }
 
+// Inline Number Row inside a Document Card (label + optional reveal for masked IDs + Copy button)
+function DocInlineNumber({ textDoc, addToast }) {
+  const [revealed, setRevealed] = useState(!textDoc.masked)
+  const [copied, setCopied] = useState(false)
+  const timerRef = useRef(null)
+
+  const value = textDoc.textValue || ''
+  const displayValue = textDoc.masked && !revealed ? formatMaskedValue(value) : value
+
+  useEffect(() => {
+    if (!textDoc.masked) return
+    if (revealed) {
+      clearTimeout(timerRef.current)
+      timerRef.current = setTimeout(() => {
+        setRevealed(false)
+      }, 10000)
+    } else {
+      clearTimeout(timerRef.current)
+    }
+    return () => clearTimeout(timerRef.current)
+  }, [revealed, textDoc.masked])
+
+  const handleToggleReveal = (e) => {
+    e.stopPropagation()
+    setRevealed((r) => !r)
+  }
+
+  const handleCopy = async (e) => {
+    e.stopPropagation()
+    createRipple(e)
+    try {
+      await navigator.clipboard.writeText(value)
+      setCopied(true)
+      addToast(`${textDoc.title} copied (auto-clears in 30s)`, '📋')
+      scheduleClipboardClear(30, () => {
+        addToast('Clipboard auto-cleared for privacy', '🔒')
+      })
+      setTimeout(() => setCopied(false), 2200)
+    } catch {
+      addToast('Copy failed — try manually', '⚠️')
+    }
+  }
+
+  return (
+    <div
+      className="doc-inline-num-row"
+      onClick={(e) => e.stopPropagation()}
+      role="group"
+      aria-label={textDoc.title}
+    >
+      <span className="doc-inline-num-label">{textDoc.shortLabel || textDoc.title}</span>
+      <span className={`doc-inline-num-value ${textDoc.masked && !revealed ? 'is-masked' : ''}`}>
+        {displayValue}
+      </span>
+      <div className="doc-inline-num-actions">
+        {textDoc.masked && (
+          <button
+            type="button"
+            className="doc-inline-eye-btn"
+            onClick={handleToggleReveal}
+            aria-label={revealed ? `Hide ${textDoc.title}` : `Reveal ${textDoc.title}`}
+            title={revealed ? 'Hide value' : 'Reveal value (auto-hides in 10s)'}
+          >
+            {revealed ? <EyeOffIcon size={12} /> : <EyeIcon size={12} />}
+          </button>
+        )}
+        <button
+          type="button"
+          className={`doc-copy-chip ${copied ? 'copied' : ''}`}
+          onClick={handleCopy}
+          aria-label={`Copy ${textDoc.title}`}
+          title={`Copy ${textDoc.title}`}
+        >
+          {copied ? <CheckIcon size={12} /> : <CopyIcon size={12} />}
+          <span>{copied ? 'Copied!' : 'Copy'}</span>
+        </button>
+      </div>
+    </div>
+  )
+}
+
 // Rich Document Card (PDFs, Images, and Empty Placeholders) with touch swipe actions
-function DocCard({ doc, index, domainCfg, onClick, addToast }) {
+function DocCard({ doc, index, domainCfg, linkedTextDocs = [], onClick, addToast }) {
   const [fav, setFav] = useState(isFavorite(doc.id))
   const [swipeOffset, setSwipeOffset] = useState(0)
   const touchStartX = useRef(null)
@@ -325,6 +421,14 @@ function DocCard({ doc, index, domainCfg, onClick, addToast }) {
               </>
             )}
           </div>
+
+          {!isEmpty && linkedTextDocs.length > 0 && (
+            <div className="doc-inline-nums-list">
+              {linkedTextDocs.map((tDoc) => (
+                <DocInlineNumber key={tDoc.id} textDoc={tDoc} addToast={addToast} />
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Actions and Chevron */}
@@ -364,7 +468,10 @@ export default function DocumentList({ domain, onBack, onDocClick, addToast }) {
   useMagnetic(zipBtnRef, 0.22)
 
   const fileDocs = domain.documents.filter((d) => d.type !== 'text' && d.status === 'available')
-  const textDocs = domain.documents.filter((d) => d.type === 'text')
+  // Only show text values in a separate section if they are NOT linked to an available file document
+  const textDocs = domain.documents.filter(
+    (d) => d.type === 'text' && Boolean(d.textValue) && !(d.linkedDocId && getLinkedFileDoc(d.linkedDocId))
+  )
   const emptyDocs = domain.documents.filter((d) => d.type !== 'text' && d.status === 'empty')
 
   const totalCount = domain.documents.length
@@ -485,14 +592,24 @@ export default function DocumentList({ domain, onBack, onDocClick, addToast }) {
         </div>
       </section>
 
-      {/* 3. Text Value Cards (Vehicle Number, Blood Group, Account Number) */}
+      {/* 3. Text Value Cards (Vehicle Number, Aadhar, Voter ID, PAN, Roll No., Student ID, etc.) */}
       {textDocs.length > 0 && (
         <section className="text-val-section" aria-label="Information values">
           <div className="section-label">Verified Personal Data</div>
           <div className="text-val-grid">
-            {textDocs.map((doc) => (
-              <TextValueCard key={doc.id} doc={doc} domainCfg={cfg} addToast={addToast} />
-            ))}
+            {textDocs.map((doc) => {
+              const linkedDoc = doc.linkedDocId ? getLinkedFileDoc(doc.linkedDocId) : null
+              return (
+                <TextValueCard
+                  key={doc.id}
+                  doc={doc}
+                  domainCfg={cfg}
+                  linkedDoc={linkedDoc}
+                  onOpenLinkedDoc={(target) => onDocClick(target, fileDocs)}
+                  addToast={addToast}
+                />
+              )
+            })}
           </div>
         </section>
       )}
@@ -509,6 +626,7 @@ export default function DocumentList({ domain, onBack, onDocClick, addToast }) {
                 doc={doc}
                 index={i}
                 domainCfg={cfg}
+                linkedTextDocs={getLinkedTextDocs(doc.id)}
                 addToast={addToast}
                 onClick={() => {
                   onDocClick(doc, fileDocs)

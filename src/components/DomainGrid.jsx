@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react'
 import { motion } from 'framer-motion'
-import { getDomainIcon, LockIcon, ShieldIcon, StarIcon, ChevronRightIcon, PlusCircleIcon, ClockIcon } from './Icons'
-import { getAllDocuments, isFavorite, getExpiryStatus, getLastActivity } from '../lib/vault'
-import { createRipple, useIntersectionOnce } from '../lib/interactive'
+import { getDomainIcon, LockIcon, ShieldIcon, StarIcon, ChevronRightIcon, PlusCircleIcon, ClockIcon, CopyIcon, CheckIcon } from './Icons'
+import { getAllDocuments, isFavorite, getExpiryStatus, getLastActivity, getLinkedTextDocs } from '../lib/vault'
+import { createRipple, useIntersectionOnce, scheduleClipboardClear } from '../lib/interactive'
 
 const INACTIVITY_LOCK_MS = 5 * 60 * 1000
 
@@ -249,8 +249,25 @@ function BentoDomainCard({ domain, index, onClick }) {
   )
 }
 
-export default function DomainGrid({ manifest, onDomainClick, onQuickDocClick, onLock }) {
+export default function DomainGrid({ manifest, onDomainClick, onQuickDocClick, onLock, addToast }) {
   const [timeRemaining, setTimeRemaining] = useState('05:00')
+  const [copiedId, setCopiedId] = useState(null)
+
+  const handleQuickCopy = async (e, tDoc) => {
+    e.stopPropagation()
+    createRipple(e)
+    try {
+      await navigator.clipboard.writeText(tDoc.textValue)
+      setCopiedId(tDoc.id)
+      addToast?.(`${tDoc.title} copied (auto-clears in 30s)`, '📋')
+      scheduleClipboardClear(30, () => {
+        addToast?.('Clipboard auto-cleared for privacy', '🔒')
+      })
+      setTimeout(() => setCopiedId((prev) => (prev === tDoc.id ? null : prev)), 2200)
+    } catch {
+      addToast?.('Copy failed — try manually', '⚠️')
+    }
+  }
 
   // Live auto-lock countdown timer (updated every second)
   useEffect(() => {
@@ -390,29 +407,54 @@ export default function DomainGrid({ manifest, onDomainClick, onQuickDocClick, o
 
         {pinnedDocs.length > 0 ? (
           <div className="quick-access-row" role="list">
-            {pinnedDocs.map((doc) => (
-              <div
-                key={doc.id}
-                className="glass quick-doc-card"
-                role="listitem"
-                tabIndex={0}
-                onClick={(e) => {
-                  createRipple(e)
-                  onQuickDocClick && onQuickDocClick(doc)
-                }}
-                onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onQuickDocClick && onQuickDocClick(doc)}
-                aria-label={`Open ${doc.title} (${doc.domainTitle})`}
-              >
-                <div className="quick-doc-icon" aria-hidden>
-                  {getDomainIcon(doc.domainId, { size: 18 })}
+            {pinnedDocs.map((doc) => {
+              const copyTargets = doc.type === 'text' && doc.textValue
+                ? [doc]
+                : getLinkedTextDocs(doc.id)
+              return (
+                <div
+                  key={doc.id}
+                  className="glass quick-doc-card"
+                  role="listitem"
+                  tabIndex={0}
+                  onClick={(e) => {
+                    createRipple(e)
+                    onQuickDocClick && onQuickDocClick(doc)
+                  }}
+                  onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onQuickDocClick && onQuickDocClick(doc)}
+                  aria-label={`Open ${doc.title} (${doc.domainTitle})`}
+                >
+                  <div className="quick-doc-icon" aria-hidden>
+                    {getDomainIcon(doc.domainId, { size: 18 })}
+                  </div>
+                  <div className="quick-doc-info">
+                    <div className="quick-doc-title">{doc.title}</div>
+                    <div className="quick-doc-domain">{doc.domainTitle}</div>
+                  </div>
+                  {copyTargets.length > 0 && (
+                    <div className="quick-copy-group">
+                      {copyTargets.map((tDoc) => {
+                        const isCopied = copiedId === tDoc.id
+                        return (
+                          <button
+                            key={tDoc.id}
+                            type="button"
+                            className={`quick-copy-btn ${isCopied ? 'copied' : ''}`}
+                            onClick={(e) => handleQuickCopy(e, tDoc)}
+                            title={`Copy ${tDoc.title}`}
+                            aria-label={`Copy ${tDoc.title}`}
+                          >
+                            {isCopied ? <CheckIcon size={12} /> : <CopyIcon size={12} />}
+                            <span>{isCopied ? 'Copied' : (copyTargets.length > 1 ? (tDoc.shortLabel || 'Copy') : 'Copy')}</span>
+                          </button>
+                        )
+                      })}
+                    </div>
+                  )}
+                  <ChevronRightIcon size={16} className="quick-doc-arrow" />
                 </div>
-                <div className="quick-doc-info">
-                  <div className="quick-doc-title">{doc.title}</div>
-                  <div className="quick-doc-domain">{doc.domainTitle}</div>
-                </div>
-                <ChevronRightIcon size={16} className="quick-doc-arrow" />
-              </div>
-            ))}
+              )
+            })}
           </div>
         ) : (
           <div className="quick-access-empty-hint glass">

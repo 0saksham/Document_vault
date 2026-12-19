@@ -250,6 +250,39 @@ function buildVaultStructure(vaultDataJson, vaultMap) {
           expiry: getDocExpiry('doc-birth'),
           note: getDocNote('doc-birth'),
         },
+        {
+          id: 'doc-aadharnum',
+          title: 'Aadhar Number',
+          shortLabel: 'Aadhar No.',
+          cleanName: null,
+          type: 'text',
+          textValue: vaultData.aadharNumber || '',
+          masked: true,
+          linkedDocId: 'doc-aadhar',
+          note: getDocNote('doc-aadharnum'),
+        },
+        {
+          id: 'doc-voternum',
+          title: 'Voter ID Number',
+          shortLabel: 'Voter ID',
+          cleanName: null,
+          type: 'text',
+          textValue: vaultData.voterIdNumber || '',
+          masked: false,
+          linkedDocId: 'doc-voter',
+          note: getDocNote('doc-voternum'),
+        },
+        {
+          id: 'doc-pannum',
+          title: 'PAN Card Number',
+          shortLabel: 'PAN',
+          cleanName: null,
+          type: 'text',
+          textValue: vaultData.panNumber || '',
+          masked: true,
+          linkedDocId: 'doc-pan',
+          note: getDocNote('doc-pannum'),
+        },
       ],
     },
     {
@@ -317,10 +350,12 @@ function buildVaultStructure(vaultDataJson, vaultMap) {
         {
           id: 'doc-vehiclenum',
           title: 'Vehicle Number',
+          shortLabel: 'Vehicle No.',
           cleanName: null,
           type: 'text',
           textValue: vaultData.vehicleNumber || '',
           masked: false,
+          linkedDocId: 'doc-rc',
           note: getDocNote('doc-vehiclenum'),
         },
       ],
@@ -388,6 +423,28 @@ function buildVaultStructure(vaultDataJson, vaultMap) {
           mapPath: map['doc-college-physical'] || null,
           expiry: getDocExpiry('doc-college-physical'),
           note: getDocNote('doc-college-physical'),
+        },
+        {
+          id: 'doc-rollnum',
+          title: 'University Roll Number',
+          shortLabel: 'Roll No.',
+          cleanName: null,
+          type: 'text',
+          textValue: vaultData.universityRollNumber || '',
+          masked: false,
+          linkedDocId: 'doc-college-digital',
+          note: getDocNote('doc-rollnum'),
+        },
+        {
+          id: 'doc-studentid',
+          title: 'University Student ID',
+          shortLabel: 'Student ID',
+          cleanName: null,
+          type: 'text',
+          textValue: vaultData.universityStudentId || '',
+          masked: false,
+          linkedDocId: 'doc-college-digital',
+          note: getDocNote('doc-studentid'),
         },
       ],
     },
@@ -535,6 +592,8 @@ async function main() {
         if (doc.type === 'text') {
           base.textValue = doc.textValue;
           base.masked = !!doc.masked;
+          if (doc.linkedDocId) base.linkedDocId = doc.linkedDocId;
+          if (doc.shortLabel) base.shortLabel = doc.shortLabel;
         } else if (encryptedFiles[doc.id]) {
           base.fileId = encryptedFiles[doc.id].fileId;
           base.mimeType = encryptedFiles[doc.id].mimeType;

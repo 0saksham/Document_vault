@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react'
-import { getAllDocuments, getLastActivity, touchActivity } from '../lib/vault'
+import { getAllDocuments, getLastActivity, touchActivity, getLinkedTextDocs } from '../lib/vault'
 import {
   SearchIcon,
   SunIcon,
@@ -12,6 +12,8 @@ import {
   VolumeMuteIcon,
   VibrateIcon,
   CommandIcon,
+  CopyIcon,
+  CheckIcon,
 } from './Icons'
 import {
   isSoundEnabled,
@@ -21,7 +23,7 @@ import {
   playClickSound,
   triggerHaptic,
 } from '../lib/feedback'
-import { createRipple, useMagnetic } from '../lib/interactive'
+import { createRipple, useMagnetic, scheduleClipboardClear } from '../lib/interactive'
 
 const INACTIVITY_LOCK_MS = 5 * 60 * 1000 // 5 minutes
 
@@ -61,7 +63,24 @@ export default function TopBar({
   const [remainingSecs, setRemainingSecs] = useState(300)
   const [soundOn, setSoundOn] = useState(isSoundEnabled())
   const [vibeOn, setVibeOn] = useState(isVibrationEnabled())
+  const [copiedId, setCopiedId] = useState(null)
   const hasWarned10s = useRef(false)
+
+  const handleCopyFromSearch = async (e, tDoc) => {
+    e.stopPropagation()
+    createRipple(e)
+    try {
+      await navigator.clipboard.writeText(tDoc.textValue)
+      setCopiedId(tDoc.id)
+      addToast?.(`${tDoc.title} copied (auto-clears in 30s)`, '📋')
+      scheduleClipboardClear(30, () => {
+        addToast?.('Clipboard auto-cleared for privacy', '🔒')
+      })
+      setTimeout(() => setCopiedId((prev) => (prev === tDoc.id ? null : prev)), 2200)
+    } catch {
+      addToast?.('Copy failed — try manually', '⚠️')
+    }
+  }
 
   const inputRef = useRef(null)
   const containerRef = useRef(null)
@@ -289,6 +308,9 @@ export default function TopBar({
                 {docs.map((doc) => {
                   const itemIndex = results.indexOf(doc)
                   const isSelected = itemIndex === selectedIndex
+                  const copyTargets = doc.type === 'text' && doc.textValue
+                    ? [doc]
+                    : getLinkedTextDocs(doc.id)
                   return (
                     <div
                       key={doc.id}
@@ -324,6 +346,26 @@ export default function TopBar({
                           )}
                         </div>
                       </div>
+                      {copyTargets.length > 0 && (
+                        <div className="inline-copy-group">
+                          {copyTargets.map((tDoc) => {
+                            const isCopied = copiedId === tDoc.id
+                            return (
+                              <button
+                                key={tDoc.id}
+                                type="button"
+                                className={`inline-copy-btn ${isCopied ? 'copied' : ''}`}
+                                onClick={(e) => handleCopyFromSearch(e, tDoc)}
+                                title={`Copy ${tDoc.title}`}
+                                aria-label={`Copy ${tDoc.title}`}
+                              >
+                                {isCopied ? <CheckIcon size={12} /> : <CopyIcon size={12} />}
+                                <span>{isCopied ? 'Copied' : (copyTargets.length > 1 ? (tDoc.shortLabel || 'Copy') : 'Copy')}</span>
+                              </button>
+                            )
+                          })}
+                        </div>
+                      )}
                       {doc.status === 'empty' && (
                         <span className="search-result-badge-empty">Empty</span>
                       )}

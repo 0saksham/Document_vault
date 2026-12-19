@@ -9,10 +9,13 @@ import {
   VolumeIcon,
   VolumeMuteIcon,
   VibrateIcon,
+  CopyIcon,
+  CheckIcon,
   getDomainIcon,
   getDocumentIcon,
 } from './Icons'
-import { getAllDocuments } from '../lib/vault'
+import { getAllDocuments, getLinkedTextDocs } from '../lib/vault'
+import { scheduleClipboardClear } from '../lib/interactive'
 import {
   isSoundEnabled,
   setSoundEnabled,
@@ -57,8 +60,24 @@ export default function CommandPalette({
   const [selectedIndex, setSelectedIndex] = useState(0)
   const [soundOn, setSoundOn] = useState(isSoundEnabled())
   const [vibeOn, setVibeOn] = useState(isVibrationEnabled())
+  const [copiedId, setCopiedId] = useState(null)
   const inputRef = useRef(null)
   const listRef = useRef(null)
+
+  const handleCopyDoc = async (e, tDoc) => {
+    e.stopPropagation()
+    try {
+      await navigator.clipboard.writeText(tDoc.textValue)
+      setCopiedId(tDoc.id)
+      addToast?.(`${tDoc.title} copied (auto-clears in 30s)`, '📋')
+      scheduleClipboardClear(30, () => {
+        addToast?.('Clipboard auto-cleared for privacy', '🔒')
+      })
+      setTimeout(() => setCopiedId((prev) => (prev === tDoc.id ? null : prev)), 2200)
+    } catch {
+      addToast?.('Copy failed — try manually', '⚠️')
+    }
+  }
 
   // Focus input on open
   useEffect(() => {
@@ -245,27 +264,54 @@ export default function CommandPalette({
           {/* Results List */}
           <div className="cmd-list" ref={listRef} role="listbox">
             {items.length > 0 ? (
-              items.map((item, idx) => (
-                <div
-                  key={item.id}
-                  className={`cmd-item ${idx === selectedIndex ? 'selected' : ''}`}
-                  role="option"
-                  aria-selected={idx === selectedIndex}
-                  onClick={item.handler}
-                  onMouseEnter={() => setSelectedIndex(idx)}
-                >
-                  <div className={`cmd-item-icon ${item.type}`}>{item.icon}</div>
-                  <div className="cmd-item-content">
-                    <div className="cmd-item-title">
-                      <HighlightMatch text={item.title} query={query} />
+              items.map((item, idx) => {
+                const copyTargets = item.doc
+                  ? (item.doc.type === 'text' && item.doc.textValue
+                      ? [item.doc]
+                      : getLinkedTextDocs(item.doc.id))
+                  : []
+                return (
+                  <div
+                    key={item.id}
+                    className={`cmd-item ${idx === selectedIndex ? 'selected' : ''}`}
+                    role="option"
+                    aria-selected={idx === selectedIndex}
+                    onClick={item.handler}
+                    onMouseEnter={() => setSelectedIndex(idx)}
+                  >
+                    <div className={`cmd-item-icon ${item.type}`}>{item.icon}</div>
+                    <div className="cmd-item-content">
+                      <div className="cmd-item-title">
+                        <HighlightMatch text={item.title} query={query} />
+                      </div>
+                      <div className="cmd-item-subtitle">
+                        <HighlightMatch text={item.subtitle} query={query} />
+                      </div>
                     </div>
-                    <div className="cmd-item-subtitle">
-                      <HighlightMatch text={item.subtitle} query={query} />
-                    </div>
+                    {copyTargets.length > 0 && (
+                      <div className="inline-copy-group">
+                        {copyTargets.map((tDoc) => {
+                          const isCopied = copiedId === tDoc.id
+                          return (
+                            <button
+                              key={tDoc.id}
+                              type="button"
+                              className={`inline-copy-btn ${isCopied ? 'copied' : ''}`}
+                              onClick={(e) => handleCopyDoc(e, tDoc)}
+                              title={`Copy ${tDoc.title}`}
+                              aria-label={`Copy ${tDoc.title}`}
+                            >
+                              {isCopied ? <CheckIcon size={12} /> : <CopyIcon size={12} />}
+                              <span>{isCopied ? 'Copied' : (copyTargets.length > 1 ? (tDoc.shortLabel || 'Copy') : 'Copy')}</span>
+                            </button>
+                          )
+                        })}
+                      </div>
+                    )}
+                    <div className="cmd-item-type-badge">{item.type}</div>
                   </div>
-                  <div className="cmd-item-type-badge">{item.type}</div>
-                </div>
-              ))
+                )
+              })
             ) : (
               <div className="cmd-empty-msg">No matching commands or documents found</div>
             )}

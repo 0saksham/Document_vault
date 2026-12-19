@@ -163,6 +163,36 @@ async function runTests() {
       'Account number is masked and decrypted correctly in manifest'
     );
 
+    const aadharNum = docMap.get('doc-aadharnum');
+    const voterNum = docMap.get('doc-voternum');
+    const panNum = docMap.get('doc-pannum');
+    const rollNum = docMap.get('doc-rollnum');
+    const studentId = docMap.get('doc-studentid');
+    assert(
+      aadharNum && aadharNum.textValue === (localVaultData.aadharNumber || '') && aadharNum.masked && aadharNum.linkedDocId === 'doc-aadhar',
+      'Aadhar number matches vault-data.json, is masked, and links to doc-aadhar'
+    );
+    assert(
+      voterNum && voterNum.textValue === (localVaultData.voterIdNumber || '') && voterNum.linkedDocId === 'doc-voter',
+      'Voter ID number matches vault-data.json and links to doc-voter'
+    );
+    assert(
+      panNum && panNum.textValue === (localVaultData.panNumber || '') && panNum.masked && panNum.linkedDocId === 'doc-pan',
+      'PAN number matches vault-data.json, is masked, and links to doc-pan'
+    );
+    assert(
+      rollNum && rollNum.textValue === (localVaultData.universityRollNumber || '') && rollNum.linkedDocId === 'doc-college-digital',
+      'University Roll Number matches vault-data.json and links to doc-college-digital'
+    );
+    assert(
+      studentId && studentId.textValue === (localVaultData.universityStudentId || '') && studentId.linkedDocId === 'doc-college-digital',
+      'University Student ID matches vault-data.json and links to doc-college-digital'
+    );
+    assert(
+      vehNum && vehNum.linkedDocId === 'doc-rc',
+      'Vehicle number links to doc-rc'
+    );
+
     // Decrypt a real file document and compare with source
     if (aadhar && aadhar.fileId) {
       const encFilePath = path.join(VAULT_DIR, `${aadhar.fileId}.enc`);
@@ -203,8 +233,15 @@ async function runTests() {
     const pdfInDist = distFiles.filter((f) => f.toLowerCase().endsWith('.pdf'));
     assert(pdfInDist.length === 0, 'No unencrypted PDF files in dist/ bundle');
 
-    const secretsToCheck = [localVaultData.accountNumber, localVaultData.vehicleNumber]
-      .filter((v) => v && v.length >= 4);
+    const secretsToCheck = [
+      localVaultData.accountNumber,
+      localVaultData.vehicleNumber,
+      localVaultData.aadharNumber,
+      localVaultData.voterIdNumber,
+      localVaultData.panNumber,
+      localVaultData.universityRollNumber,
+      localVaultData.universityStudentId,
+    ].filter((v) => v && v.length >= 4);
 
     let secretsInDist = false;
     for (const file of distFiles) {

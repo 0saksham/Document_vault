@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { fetchAndDecrypt, fetchAndDecryptRaw } from '../lib/crypto'
-import { getPassword, registerBlobUrl, revokeBlobUrl } from '../lib/vault'
+import { getPassword, registerBlobUrl, revokeBlobUrl, getLinkedTextDocs } from '../lib/vault'
 import PdfViewer from './PdfViewer'
 import { formatExpiryDate } from './ExpiryBadge'
 import {
@@ -14,8 +14,10 @@ import {
   ChevronLeftIcon,
   ChevronRightIcon,
   ShieldIcon,
+  CopyIcon,
+  CheckIcon,
 } from './Icons'
-import { createRipple } from '../lib/interactive'
+import { createRipple, scheduleClipboardClear } from '../lib/interactive'
 import { playClickSound, triggerHaptic } from '../lib/feedback'
 
 const MIN_SCALE = 0.5
@@ -530,6 +532,25 @@ export default function PreviewModal({ doc, allDomainDocs, onClose, addToast }) 
     }
   }
 
+  const [copiedId, setCopiedId] = useState(null)
+  const linkedTextDocs = getLinkedTextDocs(currentDoc.id)
+
+  const handleCopyLinked = async (e, tDoc) => {
+    e.stopPropagation()
+    createRipple(e)
+    try {
+      await navigator.clipboard.writeText(tDoc.textValue)
+      setCopiedId(tDoc.id)
+      addToast(`${tDoc.title} copied (auto-clears in 30s)`, '📋')
+      scheduleClipboardClear(30, () => {
+        addToast('Clipboard auto-cleared for privacy', '🔒')
+      })
+      setTimeout(() => setCopiedId((prev) => (prev === tDoc.id ? null : prev)), 2200)
+    } catch {
+      addToast('Copy failed — try manually', '⚠️')
+    }
+  }
+
   return (
     <motion.div
       className="preview-overlay"
@@ -678,7 +699,28 @@ export default function PreviewModal({ doc, allDomainDocs, onClose, addToast }) 
 
         <div className="toolbar-sep" aria-hidden />
 
-        {/* Document Actions (Download, Print, Share) */}
+        {/* Document Actions (Copy Number, Download, Print, Share) */}
+        {linkedTextDocs.length > 0 && (
+          <div className="toolbar-group preview-copy-group">
+            {linkedTextDocs.map((tDoc) => {
+              const isCopied = copiedId === tDoc.id
+              return (
+                <button
+                  key={tDoc.id}
+                  type="button"
+                  className={`preview-copy-btn ${isCopied ? 'copied' : ''}`}
+                  onClick={(e) => handleCopyLinked(e, tDoc)}
+                  title={`Copy ${tDoc.title}`}
+                  aria-label={`Copy ${tDoc.title}`}
+                >
+                  {isCopied ? <CheckIcon size={13} /> : <CopyIcon size={13} />}
+                  <span>{isCopied ? 'Copied!' : (tDoc.shortLabel || 'Copy No.')}</span>
+                </button>
+              )
+            })}
+          </div>
+        )}
+
         {!loading && !error && (
           <div className="toolbar-group">
             <button

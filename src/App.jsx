@@ -10,7 +10,7 @@ import CommandPalette from './components/CommandPalette'
 import ToastContainer from './components/ToastContainer'
 import {
   isUnlocked, lockVault, setVaultSession, getManifest,
-  touchActivity, getLastActivity, getAllDocuments
+  touchActivity, getLastActivity, getAllDocuments, getLinkedFileDoc
 } from './lib/vault'
 import { decryptManifest } from './lib/crypto'
 
@@ -187,25 +187,32 @@ export default function App() {
 
   const handleSearchNavigate = (doc) => {
     setSearchQuery('')
-    navigate(`#domain-${doc.domainId}`)
+    // If clicking a text value with a linked document, open its document directly
+    const targetDoc = doc.type === 'text' && doc.linkedDocId
+      ? getLinkedFileDoc(doc.linkedDocId) || doc
+      : doc
+    navigate(`#domain-${targetDoc.domainId}`)
     setTimeout(() => {
-      const domain = manifest?.domains?.find(d => d.id === doc.domainId)
+      const domain = manifest?.domains?.find(d => d.id === targetDoc.domainId)
       if (domain) {
         const domainDocs = domain.documents.filter(d => d.status !== 'empty' && d.type !== 'text')
-        if (doc.status !== 'empty' && doc.type !== 'text') {
-          setPreviewDoc({ doc, allDomainDocs: domainDocs })
+        if (targetDoc.status !== 'empty' && targetDoc.type !== 'text') {
+          setPreviewDoc({ doc: targetDoc, allDomainDocs: domainDocs })
         }
       }
     }, 100)
   }
 
   const handleQuickDocClick = (doc) => {
-    navigate(`#domain-${doc.domainId}`)
+    const targetDoc = doc.type === 'text' && doc.linkedDocId
+      ? getLinkedFileDoc(doc.linkedDocId) || doc
+      : doc
+    navigate(`#domain-${targetDoc.domainId}`)
     setTimeout(() => {
-      const domain = manifest?.domains?.find((d) => d.id === doc.domainId)
-      if (domain && doc.status !== 'empty' && doc.type !== 'text') {
+      const domain = manifest?.domains?.find((d) => d.id === targetDoc.domainId)
+      if (domain && targetDoc.status !== 'empty' && targetDoc.type !== 'text') {
         const domainDocs = domain.documents.filter((d) => d.status !== 'empty' && d.type !== 'text')
-        setPreviewDoc({ doc, allDomainDocs: domainDocs })
+        setPreviewDoc({ doc: targetDoc, allDomainDocs: domainDocs })
       }
     }, 120)
   }
@@ -249,6 +256,7 @@ export default function App() {
                   onDomainClick={handleDomainClick}
                   onQuickDocClick={handleQuickDocClick}
                   onLock={handleLock}
+                  addToast={addToast}
                 />
               </motion.div>
             )}

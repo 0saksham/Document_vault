@@ -2966,3 +2966,209 @@ a {
   }
 }
 
+/* 11. Linked Copy & Open Document Controls */
+.open-doc-btn {
+  background: rgba(56, 189, 248, 0.12);
+  color: #38bdf8;
+  border-color: rgba(56, 189, 248, 0.3);
+}
+
+.open-doc-btn:hover {
+  background: rgba(56, 189, 248, 0.22);
+  border-color: rgba(56, 189, 248, 0.55);
+  color: #7dd3fc;
+}
+
+[data-theme="light"] .open-doc-btn {
+  background: rgba(2, 132, 199, 0.1);
+  color: #0284c7;
+  border-color: rgba(2, 132, 199, 0.3);
+}
+
+[data-theme="light"] .open-doc-btn:hover {
+  background: rgba(2, 132, 199, 0.18);
+  color: #0369a1;
+}
+
+.doc-copy-chips-group,
+.quick-copy-group,
+.inline-copy-group,
+.preview-copy-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.doc-copy-chip,
+.quick-copy-btn,
+.inline-copy-btn,
+.preview-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: var(--radius-full);
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--glass-border);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all var(--dur-fast);
+}
+
+.doc-copy-chip:hover,
+.quick-copy-btn:hover,
+.inline-copy-btn:hover,
+.preview-copy-btn:hover {
+  color: var(--text-primary);
+  background: var(--glass-bg-hover);
+  border-color: var(--card-accent, #38bdf8);
+}
+
+.doc-copy-chip.copied,
+.quick-copy-btn.copied,
+.inline-copy-btn.copied,
+.preview-copy-btn.copied {
+  background: rgba(16, 185, 129, 0.16);
+  color: #34d399;
+  border-color: rgba(16, 185, 129, 0.4);
+}
+
+[data-theme="light"] .doc-copy-chip,
+[data-theme="light"] .quick-copy-btn,
+[data-theme="light"] .inline-copy-btn {
+  background: rgba(15, 23, 42, 0.05);
+  border-color: rgba(15, 23, 42, 0.14);
+  color: #334155;
+}
+
+[data-theme="light"] .doc-copy-chip:hover,
+[data-theme="light"] .quick-copy-btn:hover,
+[data-theme="light"] .inline-copy-btn:hover {
+  background: rgba(15, 23, 42, 0.1);
+  color: #0f172a;
+}
+
+[data-theme="light"] .doc-copy-chip.copied,
+[data-theme="light"] .quick-copy-btn.copied,
+[data-theme="light"] .inline-copy-btn.copied {
+  background: rgba(16, 185, 129, 0.14);
+  color: #059669;
+  border-color: rgba(16, 185, 129, 0.35);
+}
+
+.preview-copy-btn {
+  height: 30px;
+  padding: 0 11px;
+  background: rgba(56, 189, 248, 0.12);
+  border-color: rgba(56, 189, 248, 0.32);
+  color: #7dd3fc;
+}
+
+.preview-copy-btn:hover {
+  background: rgba(56, 189, 248, 0.22);
+  border-color: rgba(56, 189, 248, 0.55);
+  color: #e0f2fe;
+}
+
+.doc-inline-nums-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.doc-inline-num-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  width: fit-content;
+  max-width: 100%;
+  padding: 4px 6px 4px 10px;
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid var(--glass-border-subtle);
+  cursor: default;
+}
+
+.doc-inline-num-label {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.doc-inline-num-value {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--text-primary);
+}
+
+.doc-inline-num-value.is-masked {
+  letter-spacing: 0.08em;
+}
+
+.doc-inline-num-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 2px;
+}
+
+.doc-inline-eye-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-full);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(124, 92, 255, 0.12);
+  border: 1px solid rgba(124, 92, 255, 0.28);
+  color: #a78bfa;
+  cursor: pointer;
+  transition: all var(--dur-fast);
+}
+
+.doc-inline-eye-btn:hover {
+  background: rgba(124, 92, 255, 0.22);
+}
+
+[data-theme="light"] .doc-inline-num-row {
+  background: rgba(15, 23, 42, 0.04);
+  border-color: rgba(15, 23, 42, 0.1);
+}
+
+[data-theme="light"] .doc-inline-eye-btn {
+  background: rgba(99, 102, 241, 0.1);
+  border-color: rgba(99, 102, 241, 0.25);
+  color: #4f46e5;
+}
+
+@media (max-width: 640px) {
+  .doc-card {
+    flex-wrap: wrap;
+    row-gap: 10px;
+  }
+
+  .doc-card-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+
+  .doc-inline-num-row {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .doc-inline-num-actions {
+    margin-left: auto;
+  }
+}
+
